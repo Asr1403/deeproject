@@ -1,1 +1,40 @@
+name: Update changelog
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate-changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Generate Markdown changelog
+        run: python3 generate_log.py --revision HEAD --output docs/CHANGELOG.md
+
+      - name: Commit changelog if it changed
+        run: |
+          if git diff --quiet -- docs/CHANGELOG.md; then
+            echo "Changelog is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/CHANGELOG.md
+          git commit -m "docs: update generated changelog"
+          git push
 
